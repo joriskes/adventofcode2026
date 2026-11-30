@@ -17,3 +17,6 @@ php aoc run 1 --test            # runs on example.txt
 ```
 
 `make` never overwrites a solution or re-downloads an existing input. Inputs are gitignored.
+
+## AI Usage
+Claude code was used to develop the tui, all contest code is written by me
