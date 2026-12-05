@@ -41,6 +41,6 @@ return new class {
 
     public function part2(string $input): mixed
     {
-        return null;
+        return $this->part1(str_replace("\n", '', $input));
     }
 };
