@@ -1,45 +1,41 @@
 <?php
 
 return new class {
-    private function isRepeatableWith($barcode, $rep)
+    private function scan(int $period, string $expected): bool
     {
-        if(strlen($rep) < 1) {
-            return false;
-        }
-        $c = 0;
-        while($c <= strlen($barcode)) {
-            $check = substr($barcode, $c, strlen($rep));
-            echo "$barcode: $check = $rep\n";
-            if (!preg_match('/'.$check.'/', $rep)) {
+        $seen = [];
+
+        for ($k = 0; $k < strlen($expected); $k++) {
+            $char = $expected[$k];
+            if ($char === '?') {
+                continue;
+            }
+
+            $slot = $k % $period;
+            if (!isset($seen[$slot])) {
+                $seen[$slot] = $char;
+            } elseif ($seen[$slot] !== $char) {
                 return false;
             }
-            $c += strlen($rep);
         }
+
         return true;
     }
 
     public function part1(string $input): mixed
     {
-        // TODO WIP
-        $lines = array_map('trim', explode("\n",trim($input)));
+        $lines = array_map('trim', explode("\n", trim($input)));
         $res = 0;
-        foreach($lines as $barcode) {
-            $i = 0;
-            $rep = '';
-            while($i < strlen($barcode)) {
-                if($barcode[$i] != '?') {
-                    $rep.=$barcode[$i];
-                } else {
-                    //?
-                }
-                if($this->isRepeatableWith($barcode, $rep)) {
-                    $res += strlen($rep);
+
+        foreach ($lines as $barcode) {
+            for ($i = 1; $i <= strlen($barcode); $i++) {
+                if ($this->scan($i, $barcode)) {
+                    $res += $i;
                     break;
                 }
-                $i++;
             }
-            break;
         }
+
         return $res;
     }
 
