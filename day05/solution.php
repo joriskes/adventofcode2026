@@ -1,32 +1,59 @@
 <?php
 
 return new class {
-    private function run($instruction, $displayed)
+    private array $runCache = [];
+
+    private function limitDisplayed($beforeDisplayed, $newDisplayed, $maxDisplayed = 4)
+    {
+        return strlen($newDisplayed) > $maxDisplayed ? $beforeDisplayed : $newDisplayed;
+    }
+
+    private function runCached($instructions)
+    {
+        $s = 0;
+        $depth = 0;
+        $key = '';
+        foreach ($instructions as $instruction) {
+            $key.=$instruction.'_';
+            $depth++;
+            if ($depth > 2 && isset($this->runCache[$key])) {
+                return $this->runCache[$key];
+            }
+
+            $s = $this->run($instruction, $s);
+            if ($depth > 2) {
+                $this->runCache[$key] = $s;
+            }
+        }
+        return $s;
+    }
+
+    private function run($instruction, $displayed, $maxDisplayed = 4)
     {
         // [A]
         if(preg_match('/^[0-9]+$/', $instruction)) {
-            return intval($displayed.$instruction);
+            return $this->limitDisplayed($displayed, intval($displayed.$instruction), $maxDisplayed);
         }
         // [*A]
         if(preg_match('/^\*[0-9]+$/', $instruction)) {
-            return $displayed*intval(str_replace('*','',$instruction));
+            return $this->limitDisplayed($displayed, $displayed*intval(str_replace('*','',$instruction)), $maxDisplayed);
         }
         // [/A]
         if(preg_match('/^\/[0-9]+$/', $instruction)) {
-            return floor($displayed/intval(str_replace('/','',$instruction)));
+            return $this->limitDisplayed($displayed, intval(floor($displayed/intval(str_replace('/','',$instruction)))), $maxDisplayed);
         }
         // [A->B]
         if(preg_match('/^[0-9]+->[0-9]+$/', $instruction)) {
             [$from, $to] = explode('->', $instruction);
-            return intval(str_replace($from,$to,$displayed));
+            return $this->limitDisplayed($displayed, intval(str_replace($from,$to,$displayed)), $maxDisplayed);
         }
         // [oct]
         if(preg_match('/^oct$/', $instruction)) {
-            return intval(decoct($displayed));
+            return $this->limitDisplayed($displayed, intval(decoct($displayed)), $maxDisplayed);
         }
         // [bksp]
         if(preg_match('/^bksp$/', $instruction)) {
-            return intval(substr($displayed, 0, -1));
+            return $this->limitDisplayed($displayed, intval(substr($displayed, 0, -1)), $maxDisplayed);
         }
         echo "Unknown instruction";
         return $displayed;
@@ -63,10 +90,7 @@ return new class {
 
         $found = [];
         foreach($allOptions as $option) {
-            $s = 0;
-            foreach ($option as $instruction) {
-                $s = $this->run($instruction,$s);
-            }
+            $s = $this->runCached($option);
             if($s > 0 && !in_array($s, $found)) {
                 $found[] = $s;
             }
@@ -76,6 +100,24 @@ return new class {
 
     public function part2(string $input): mixed
     {
-        return null;
+        $line = trim($input);
+        preg_match_all('/\[([^\]]+)\]\s*/', $line, $matches);
+        $availableInstructions = $matches[1];
+
+        $seen = [0];
+        $queue = [0];
+
+        while ($queue) {
+            $s = array_shift($queue);
+            foreach ($availableInstructions as $instruction) {
+                $next = $this->run($instruction, $s);
+                if (!in_array($next, $seen)) {
+                    $seen[] = $next;
+                    $queue[] = $next;
+                }
+            }
+        }
+
+        return intval(array_sum($seen));
     }
 };
