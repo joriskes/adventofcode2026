@@ -9,6 +9,9 @@ class Light {
     public Light | null $south = null;
     public Light | null $west = null;
 
+    public $x = -1;
+    public $y = -1;
+
     public function __construct(public string $id)
     {
 
@@ -97,10 +100,26 @@ class Light {
                 die();
         }
     }
+
+    public function move($s): Light | null {
+        switch ($s) {
+            case 'north':
+                return $this->north;
+            case 'east':
+                return $this->east;
+            case 'south':
+                return $this->south;
+            case 'west':
+                return $this->west;
+        }
+        return null;
+    }
 }
 
 return new class {
-    public function part1(string $input): mixed
+
+    /** @return Light[] */
+    private function buildGrid(string $input): array
     {
         $lights = [];
         $lines = array_map('trim', explode("\n", $input));
@@ -173,6 +192,12 @@ return new class {
             $rowStart = $rowStart->south;
         }
 
+        return $lights;
+    }
+
+    public function part1(string $input): mixed
+    {
+        $lights = $this->buildGrid($input);
 
         // Lights are loaded and linked, now for the puzzle
         // Find the middle light: The middle light has the longest distance to the edge on all sides
@@ -193,7 +218,8 @@ return new class {
         }
 
         if(!$found) {
-            dd("Could not find");
+            echo "Could not find";
+            die();
         }
 
         return intval($found->id);
@@ -201,6 +227,99 @@ return new class {
 
     public function part2(string $input): mixed
     {
-        return null;
+        $lights = $this->buildGrid($input);
+
+        /**
+         * The light with ID 1 goes at coordinates 47,30.
+         * The light with ID 2 goes at coordinates 29,59.
+         * The light with ID 3 goes at coordinates 56,35.
+         */
+
+        foreach($lights as $l) {
+            if(intval($l->id) == 1) {
+                $l->x = 47;
+                $l->y = 30;
+                $l1 = $l;
+            }
+            if(intval($l->id) == 3) {
+                $l3 = $l;
+            }
+        }
+
+        $horiz = ['north','east','south','west'];
+        $vert = ['north','east','south','west'];
+
+        $h = null;
+        $v = null;
+
+
+        foreach($horiz as $hS) {
+            foreach ($vert as $vS) {
+                if($hS != $vS) {
+                    $l = $l1;
+                    // Try to move to id 3
+                    for($x = 47; $x < 56; $x++) {
+                        if(isset($l)) {
+                            $l = $l->move($hS);
+                        }
+                    }
+                    if(isset($l)) {
+                        for($y = 30; $y < 35; $y++) {
+                            if(isset($l)) {
+                                $l = $l->move($vS);
+                            }
+                        }
+                    }
+                    if(isset($l) && $l === $l3) {
+                        $h = $hS;
+                        $v = $vS;
+                        break 2;
+                    }
+
+                }
+            }
+        }
+
+        if(!isset($h) || !isset($v)) {
+            echo "No axis found that is correct";
+            die();
+        }
+
+        // Horizontal positive axis is now in $h
+        // Vertical positive axis is now in $v
+        $opposites = [
+            'north' => 'south',
+            'south' => 'north',
+            'east'  => 'west',
+            'west'  => 'east',
+        ];
+
+        $deltas = [
+            $h             => [ 1,  0],
+            $opposites[$h] => [-1,  0],
+            $v             => [ 0,  1],
+            $opposites[$v] => [ 0, -1],
+        ];
+
+        // BFS starting from $l1 (47, 30)
+        $queue = [$l1];
+        $visited = [$l1->id => true];
+
+        while (!empty($queue)) {
+            $curr = array_shift($queue);
+
+            foreach ($deltas as $dir => [$dx, $dy]) {
+                $next = $curr->move($dir);
+
+                if ($next !== null && !isset($visited[$next->id])) {
+                    $next->x = $curr->x + $dx;
+                    $next->y = $curr->y + $dy;
+                    $visited[$next->id] = true;
+                    $queue[] = $next;
+                }
+            }
+        }
+
+        return $lights[2026]->x.','.$lights[2026]->y;
     }
 };
