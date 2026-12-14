@@ -44,7 +44,17 @@ return new class {
         // So, each step adds 1 to the length.
         // So step 9 adds up to:
         // echo array_sum(range(1, 9)) + strlen($seed);
+        // 45 + 5 = 50
 
+        // The reverse, googled:
+        // echo (int) floor((sqrt(8 * 45 + 1) - 1) / 2);
+
+        // Given we need 100000000000000 + 60
+        $need = ($start + $addedPart2) - strlen($seed);
+        $step = (int) floor((sqrt(8 * $need + 1) - 1) / 2);
+
+        // $step created the string we need
+        // Question now is, how to recreate that step and where from to index
 
         return null;
     }
